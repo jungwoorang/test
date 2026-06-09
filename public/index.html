@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>산업 섹터별 월별 평균 수익률 순위 매트릭스</title>
+  <meta name="description" content="과거 주가 데이터를 분석하여 각 산업 섹터의 월별 평균 수익률과 순위를 직관적인 히트맵과 인터랙티브 차트로 보여주는 금융 대시보드입니다.">
+  
+  <!-- Google Fonts 로드 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome 아이콘 로드 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js 및 Date Adapter CDN 로드 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  
+  <!-- 스타일시트 연동 -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+  <!-- 메인 레이아웃 -->
+  <div class="app-container">
+    
+    <!-- 사이드바 / 사이드 패널 -->
+    <aside class="sidebar">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <h1 class="logo-text">Quant<span>Calendar</span></h1>
+      </div>
+      
+      <!-- 컨트롤 그룹 -->
+      <div class="control-group">
+        <h3 class="section-title">글로벌 설정</h3>
+        
+        <!-- 기간 선택기 -->
+        <div class="control-item">
+          <label for="period-select"><i class="fa-regular fa-calendar-days"></i> 분석 기간</label>
+          <div class="custom-select-wrapper">
+            <select id="period-select" class="form-control">
+              <option value="1y">최근 1년 (1 Year)</option>
+              <option value="3y">최근 3년 (3 Years)</option>
+              <option value="5y" selected>최근 5년 (5 Years)</option>
+              <option value="10y">최근 10년 (10 Years)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-edit-sectors" class="btn btn-secondary btn-block">
+          <i class="fa-solid fa-sliders"></i> 섹터 및 티커 관리
+        </button>
+      </div>
+
+      <!-- 정보 요약 영역 -->
+      <div class="info-panel">
+        <h3 class="section-title">대시보드 가이드</h3>
+        <p class="guide-text">
+          본 대시보드는 선택한 기간 동안 각 섹터 ETF의 <strong>월별 평균 수익률</strong>을 계산하고, 각 월(열)별로 어떤 섹터의 성과가 가장 좋았는지 <strong>순위(1~8위)</strong>를 매겨 시각화합니다.
+        </p>
+        <div class="legend-card" id="legend-container">
+          <!-- JS에서 동적 생성됨 -->
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>© 2026 QuantCalendar</p>
+      </div>
+    </aside>
+
+    <!-- 메인 대시보드 콘텐츠 영역 -->
+    <main class="main-content">
+      
+      <!-- 상단 헤더 -->
+      <header class="main-header">
+        <div class="header-title-area">
+          <h2>산업 섹터별 월별 평균 수익률 순위 매트릭스</h2>
+          <p class="subtitle">과거 데이터를 기준으로 계절성(Seasonality)이 강한 섹터와 각 월별 투자 우위 섹터를 탐색합니다.</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-refresh" class="btn btn-primary" title="데이터 새로고침">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+      </header>
+
+      <!-- 요약 통계 카드 섹션 -->
+      <section class="metrics-grid" id="metrics-container">
+        <!-- 1번 카드: 최고 성과 월 -->
+        <div class="metric-card glass">
+          <div class="metric-icon success"><i class="fa-solid fa-circle-up"></i></div>
+          <div class="metric-info">
+            <span class="metric-label">최고 평균 수익률 달성</span>
+            <h3 class="metric-value" id="metric-top-performance">-</h3>
+            <p class="metric-subtext" id="metric-top-sub">-</p>
+          </div>
+        </div>
+        <!-- 2번 카드: 최저 성과 월 -->
+        <div class="metric-card glass">
+          <div class="metric-icon danger"><i class="fa-solid fa-circle-down"></i></div>
+          <div class="metric-info">
+            <span class="metric-label">최저 평균 수익률 기록</span>
+            <h3 class="metric-value" id="metric-worst-performance">-</h3>
+            <p class="metric-subtext" id="metric-worst-sub">-</p>
+          </div>
+        </div>
+        <!-- 3번 카드: 계절성 집중 섹터 -->
+        <div class="metric-card glass">
+          <div class="metric-icon warning"><i class="fa-solid fa-bolt"></i></div>
+          <div class="metric-info">
+            <span class="metric-label">1등 최다 횟수 섹터</span>
+            <h3 class="metric-value" id="metric-star-sector">-</h3>
+            <p class="metric-subtext" id="metric-star-sub">-</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 로딩 상태 표시기 -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner-container">
+          <div class="spinner"></div>
+          <p class="spinner-text">야후 파이낸스로부터 데이터를 로드하고 통계를 산출하고 있습니다...</p>
+        </div>
+      </div>
+
+      <!-- 메인 차트/테이블 레이아웃 -->
+      <div class="dashboard-grid">
+        
+        <!-- 히트맵 섹션 -->
+        <section class="card-container glass heatmap-section">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table-cells"></i> 월별 수익률 순위 캘린더 히트맵</h3>
+            <span class="card-badge">열(월) 기준 순위 매김</span>
+          </div>
+          <div class="card-body">
+            <div class="heatmap-wrapper">
+              <div id="heatmap-grid" class="heatmap-grid">
+                <!-- JS에서 동적 생성됨 -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 히트맵 상세 정보 패널 (셀 클릭 시 연동) -->
+        <section class="card-container glass detail-section" id="detail-panel" style="display: none;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-circle-info"></i> <span id="detail-title">섹터 월별 상세 분석</span></h3>
+            <button class="btn-close" id="btn-close-detail"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="card-body">
+            <div class="detail-stats-grid">
+              <div class="detail-stat-box">
+                <span class="label">평균 수익률</span>
+                <span class="value" id="detail-avg-return">-</span>
+              </div>
+              <div class="detail-stat-box">
+                <span class="label">상승 확률 (승률)</span>
+                <span class="value text-warning" id="detail-win-rate">-</span>
+              </div>
+              <div class="detail-stat-box">
+                <span class="label">역대 최고/최저</span>
+                <span class="value" id="detail-range">-</span>
+              </div>
+            </div>
+            
+            <h4 class="sub-section-title">연도별 개별 수익률 추이</h4>
+            <div class="bar-chart-container">
+              <!-- 커스텀 미니 바 그래프 목록 -->
+              <div class="yearly-bar-list" id="yearly-returns-list">
+                <!-- JS에서 동적 생성됨 -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 누적 수익률 차트 섹션 -->
+        <section class="card-container glass chart-section">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-area"></i> 분석 기간 내 누적 수익률 추이</h3>
+            <span class="card-badge">시계열 라인 차트</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrapper">
+              <canvas id="cumulative-chart" id="cumulative-chart-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- 원본 통계 테이블 섹션 -->
+        <section class="card-container glass table-section">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table"></i> 섹터별 월별 평균 수익률 원본 테이블 (%)</h3>
+            <div class="header-actions">
+              <button id="btn-export-csv" class="btn btn-sm btn-outline">
+                <i class="fa-solid fa-file-export"></i> CSV 내보내기
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrapper">
+              <table id="raw-data-table" class="data-table">
+                <thead>
+                  <tr id="table-header">
+                    <th>산업 섹터</th>
+                    <th>1월</th>
+                    <th>2월</th>
+                    <th>3월</th>
+                    <th>4월</th>
+                    <th>5월</th>
+                    <th>6월</th>
+                    <th>7월</th>
+                    <th>8월</th>
+                    <th>9월</th>
+                    <th>10월</th>
+                    <th>11월</th>
+                    <th>12월</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body">
+                  <!-- JS에서 동적 생성됨 -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        
+      </div>
+    </main>
+  </div>
+
+  <!-- 섹터 설정 편집 모달 -->
+  <div class="modal-backdrop" id="sectors-modal" style="display: none;">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-sliders"></i> 분석 대상 섹터 및 티커 설정</h3>
+        <button class="btn-close" id="btn-close-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description">
+          야후 파이낸스(Yahoo Finance)의 티커 기호(Ticker Symbol)를 등록하여 분석 대상 섹터를 관리합니다. 한국 주식/ETF는 티커 뒤에 <code>.KS</code>(코스피) 또는 <code>.KQ</code>(코스닥)를 붙여야 합니다. (예: <code>305540.KS</code>)
+        </p>
+        
+        <div class="sectors-list-container">
+          <table class="modal-table">
+            <thead>
+              <tr>
+                <th>섹터 명칭 (한글)</th>
+                <th>티커 기호 (Ticker)</th>
+                <th style="width: 80px;">관리</th>
+              </tr>
+            </thead>
+            <tbody id="modal-sectors-list">
+              <!-- JS로 동적 생성됨 -->
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="add-sector-form">
+          <h4>새 섹터 추가</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <input type="text" id="new-sector-name" class="form-control" placeholder="예: 반도체">
+            </div>
+            <div class="form-group">
+              <input type="text" id="new-sector-ticker" class="form-control" placeholder="예: 091160.KS">
+            </div>
+            <button id="btn-add-sector" class="btn btn-secondary"><i class="fa-solid fa-plus"></i> 추가</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-default" class="btn btn-outline"><i class="fa-solid fa-undo"></i> 기본값 복원</button>
+        <div style="flex-grow: 1;"></div>
+        <button id="btn-cancel-modal" class="btn btn-secondary">취소</button>
+        <button id="btn-save-sectors" class="btn btn-primary">변경 사항 저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 스크립트 파일 연동 -->
+  <script src="client.js"></script>
+</body>
+</html>

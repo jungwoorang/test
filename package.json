@@ -1,0 +1,13 @@
+{
+  "name": "sector-returns-dashboard",
+  "version": "1.0.0",
+  "description": "QuantCalendar - Sector Returns Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {}
+}
